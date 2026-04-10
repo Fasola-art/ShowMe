@@ -47,6 +47,10 @@ interface InputContext {
     context?: string;
     currentFile?: string;
   };
+  preloadImages?: string[]; // 사전 로드할 이미지 파일 경로 배열
+  preloadUrls?: string[];   // iframe으로 미리보기할 외부 URL 배열
+  versions?: Record<string, string>;  // 버전명 -> 디렉토리 경로 (예: {"v1": "/tmp/.../v1/", "v2": "/tmp/.../v2/"})
+  currentVersion?: string;            // 현재 활성 버전 (예: "v2")
 }
 
 interface BoundingBox {
@@ -77,6 +81,8 @@ interface SubmitPayload {
   action: "submit";
   pages: PageData[];
   globalNotes?: string;
+  pageNotes?: Record<string, string>;
+  flow?: Array<{ from: string; to: string; label: string }>;
 }
 
 // Validation limits to prevent abuse
@@ -100,6 +106,16 @@ function validateSubmitPayload(data: unknown): data is SubmitPayload {
   if (payload.globalNotes !== undefined) {
     if (typeof payload.globalNotes !== "string") return false;
     if (payload.globalNotes.length > MAX_GLOBAL_NOTES_LENGTH) return false;
+  }
+
+  // pageNotes 검증 (선택적, object 타입만 체크)
+  if (payload.pageNotes !== undefined) {
+    if (typeof payload.pageNotes !== "object" || payload.pageNotes === null || Array.isArray(payload.pageNotes)) return false;
+  }
+
+  // flow 검증 (선택적, array 타입만 체크)
+  if (payload.flow !== undefined) {
+    if (!Array.isArray(payload.flow)) return false;
   }
 
   for (const page of payload.pages) {
@@ -149,6 +165,8 @@ interface ShowMeOutput {
     showme?: {
       pages: PageOutputData[];
       globalNotes?: string;
+      pageNotes?: Record<string, string>;
+      flow?: Array<{ from: string; to: string; label: string }>;
     };
   };
 }
@@ -256,6 +274,7 @@ function openBrowser(url: string) {
   const child = spawn(command, args, {
     detached: true,
     stdio: "ignore",
+    shell: true,
   });
   child.unref();
 }
@@ -371,6 +390,8 @@ async function main() {
                 showme: {
                   pages: outputPages,
                   globalNotes: payload.globalNotes,
+                  pageNotes: payload.pageNotes,
+                  flow: payload.flow,
                 },
               },
             });
@@ -415,6 +436,32 @@ async function main() {
         });
       }
 
+      // preload 이미지 파일을 base64로 반환
+      if (url.pathname === "/api/preload-image") {
+        const imgPath = url.searchParams.get("path");
+        if (!imgPath || !imgPath.startsWith("/tmp/showme-preload/")) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        try {
+          const file = Bun.file(imgPath);
+          if (await file.exists()) {
+            const buffer = await file.arrayBuffer();
+            const base64 = Buffer.from(buffer).toString("base64");
+            const ext = imgPath.split(".").pop() || "png";
+            return new Response(
+              JSON.stringify({
+                dataUrl: `data:image/${ext};base64,${base64}`,
+                name: imgPath.split("/").pop(),
+              }),
+              { headers: { "Content-Type": "application/json" } }
+            );
+          }
+        } catch {
+          // 파일 읽기 실패
+        }
+        return new Response("Not Found", { status: 404 });
+      }
+
       // Serve static files with path traversal protection
       let filePath = url.pathname === "/" ? "/index.html" : url.pathname;
       const decodedPath = decodeURIComponent(filePath);
@@ -432,7 +479,10 @@ async function main() {
         if (await file.exists()) {
           const contentType = getContentType(filePath);
           return new Response(file, {
-            headers: { "Content-Type": contentType },
+            headers: {
+              "Content-Type": contentType,
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+            },
           });
         }
       } catch (err) {

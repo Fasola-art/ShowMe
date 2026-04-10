@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShowMe - Visual Mockup</title>
+    <title>ShowMe - 비주얼 디자인 도구</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -11,37 +11,37 @@
       <header class="toolbar">
         <!-- Drawing Tools -->
         <div class="tool-group">
-          <button id="tool-pen" class="tool-btn active" title="Pen (P)">
+          <button id="tool-pen" class="tool-btn active" title="펜 - 자유롭게 그리기 (P)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 19l7-7 3 3-7 7-3-3z"/>
               <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
               <path d="M2 2l7.586 7.586"/>
             </svg>
           </button>
-          <button id="tool-rect" class="tool-btn" title="Rectangle (R)">
+          <button id="tool-rect" class="tool-btn" title="사각형 - 박스 그리기 (R)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="3" width="18" height="18" rx="2"/>
             </svg>
           </button>
-          <button id="tool-circle" class="tool-btn" title="Circle (C)">
+          <button id="tool-circle" class="tool-btn" title="원 - 원형 그리기 (C)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/>
             </svg>
           </button>
-          <button id="tool-arrow" class="tool-btn" title="Arrow (A)">
+          <button id="tool-arrow" class="tool-btn" title="화살표 - 방향 표시 (A)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="5" y1="12" x2="19" y2="12"/>
               <polyline points="12 5 19 12 12 19"/>
             </svg>
           </button>
-          <button id="tool-text" class="tool-btn" title="Text (T)">
+          <button id="tool-text" class="tool-btn" title="텍스트 - 글자 입력 (T)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="4 7 4 4 20 4 20 7"/>
               <line x1="9" y1="20" x2="15" y2="20"/>
               <line x1="12" y1="4" x2="12" y2="20"/>
             </svg>
           </button>
-          <button id="tool-eraser" class="tool-btn" title="Eraser (E)">
+          <button id="tool-eraser" class="tool-btn" title="지우개 - 그린 내용 지우기 (E)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6.9 6.9c.6.6.6 1.5 0 2.1L15 20"/>
               <path d="M6 11l4 4"/>
@@ -53,27 +53,27 @@
 
         <!-- Annotation Tools -->
         <div class="tool-group annotation-tools">
-          <button id="toggle-annotation-mode" class="action-btn annotation-toggle" title="Toggle Annotation Mode (M)">
-            Annotate
+          <button id="toggle-annotation-mode" class="action-btn annotation-toggle" title="어노테이션 모드 - 수정 요청 마커 추가 (M)">
+            어노테이션
           </button>
-          <button id="tool-pin" class="ann-tool-btn" title="Pin (1)">
+          <button id="tool-pin" class="ann-tool-btn" title="핀 - 특정 지점에 마커 (1)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="10" r="6"/>
               <path d="M12 16v5"/>
             </svg>
           </button>
-          <button id="tool-area" class="ann-tool-btn" title="Area (2)">
+          <button id="tool-area" class="ann-tool-btn" title="영역 - 사각형으로 구역 선택 (2)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"/>
             </svg>
           </button>
-          <button id="tool-ann-arrow" class="ann-tool-btn" title="Arrow (3)">
+          <button id="tool-ann-arrow" class="ann-tool-btn" title="화살표 - 방향 지시 (3)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="5" y1="19" x2="19" y2="5"/>
               <polyline points="10 5 19 5 19 14"/>
             </svg>
           </button>
-          <button id="tool-highlight" class="ann-tool-btn" title="Highlight (4)">
+          <button id="tool-highlight" class="ann-tool-btn" title="강조 - 중요 부분 표시 (4)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M4 16c2-2 6-6 8-8" stroke-linecap="round" opacity="0.6"/>
               <path d="M8 20c2-2 6-6 8-8" stroke-linecap="round" opacity="0.6"/>
@@ -85,28 +85,36 @@
 
         <!-- Color & Size -->
         <div class="tool-group">
-          <input type="color" id="color-picker" value="#000000" title="Color" />
-          <input type="range" id="brush-size" min="1" max="50" value="3" title="Brush Size" />
+          <input type="color" id="color-picker" value="#000000" title="색상 선택" />
+          <input type="range" id="brush-size" min="1" max="50" value="3" title="브러시 두께" />
           <span id="brush-size-label">3px</span>
         </div>
 
         <!-- Actions -->
         <div class="tool-group">
-          <button id="btn-undo" class="action-btn" title="Undo (Ctrl+Z)">Undo</button>
-          <button id="btn-redo" class="action-btn" title="Redo (Ctrl+Y)">Redo</button>
-          <button id="btn-clear" class="action-btn" title="Clear All">Clear</button>
+          <button id="btn-undo" class="action-btn" title="실행취소 - 이전 작업 되돌리기 (Ctrl+Z)">실행취소</button>
+          <button id="btn-redo" class="action-btn" title="다시실행 - 취소한 작업 복원 (Ctrl+Y)">다시실행</button>
+          <button id="btn-clear" class="action-btn" title="전체삭제 - 현재 페이지 모두 지우기">전체삭제</button>
         </div>
 
         <div class="tool-group">
-          <button id="btn-import" class="action-btn" title="Import Image">Import</button>
+          <button id="btn-import" class="action-btn" title="가져오기 - 이미지 파일 불러오기">가져오기</button>
           <input type="file" id="file-input" accept="image/*" hidden />
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Overview Toggle + 모드 표시 -->
+        <div class="tool-group">
+          <button id="btn-overview" class="action-btn overview-toggle active" title="전체보기 - 모든 페이지를 한 화면에서 확인 (O)">전체보기</button>
+          <span id="mode-indicator" class="mode-indicator">전체보기 모드</span>
         </div>
 
         <div class="divider"></div>
 
         <!-- Zoom Controls -->
         <div class="tool-group zoom-controls">
-          <button id="zoom-out" class="tool-btn" title="Zoom Out (Ctrl+-)">
+          <button id="zoom-out" class="tool-btn" title="축소 (Ctrl+-)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"/>
               <line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -114,7 +122,7 @@
             </svg>
           </button>
           <span id="zoom-level" class="zoom-level">100%</span>
-          <button id="zoom-in" class="tool-btn" title="Zoom In (Ctrl++)">
+          <button id="zoom-in" class="tool-btn" title="확대 (Ctrl++)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"/>
               <line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -122,7 +130,7 @@
               <line x1="8" y1="11" x2="14" y2="11"/>
             </svg>
           </button>
-          <button id="zoom-fit" class="tool-btn" title="Fit to Screen (Ctrl+0)">
+          <button id="zoom-fit" class="tool-btn" title="화면맞추기 (Ctrl+0)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
               <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
@@ -130,7 +138,7 @@
               <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
             </svg>
           </button>
-          <button id="zoom-reset" class="tool-btn" title="Reset View">
+          <button id="zoom-reset" class="tool-btn" title="원래크기">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
               <path d="M3 3v5h5"/>
@@ -143,13 +151,21 @@
         <!-- Page Sidebar (Left) -->
         <aside id="page-sidebar" class="page-sidebar">
           <div class="page-sidebar-header">
-            <span>Pages</span>
+            <span>페이지</span>
             <div class="add-page-wrapper">
-              <button id="btn-add-page" class="add-page-btn" title="Add Page">+</button>
+              <button id="btn-add-page" class="add-page-btn" title="페이지 추가">+</button>
               <div id="add-page-menu" class="add-page-menu hidden">
-                <button id="add-blank-page" class="add-page-option">Blank Page</button>
-                <button id="add-image-page" class="add-page-option">From Image</button>
-                <input type="file" id="page-file-input" accept="image/*" hidden />
+                <button id="add-blank-page" class="add-page-option">빈 페이지</button>
+                <button id="add-image-page" class="add-page-option">이미지에서</button>
+                <input type="file" id="page-file-input" accept="image/*" multiple hidden />
+                <div class="add-page-divider"></div>
+                <span class="add-page-section-label">템플릿</span>
+                <button class="add-page-option template-option" data-template="web">웹 페이지 (1440x900)</button>
+                <button class="add-page-option template-option" data-template="mobile">모바일 화면 (390x844)</button>
+                <button class="add-page-option template-option" data-template="ecommerce">상세페이지 (750x3000)</button>
+                <button class="add-page-option template-option" data-template="card-news">카드뉴스 (1080x1080)</button>
+                <button class="add-page-option template-option" data-template="social">소셜 미디어 (1080x1350)</button>
+                <button class="add-page-option template-option" data-template="poster">포스터 (1080x1920)</button>
               </div>
             </div>
           </div>
@@ -160,16 +176,27 @@
 
         <!-- Main Canvas -->
         <main class="canvas-container">
-          <div class="canvas-wrapper">
+          <div class="canvas-wrapper hidden">
+            <button id="btn-back-to-overview" class="back-to-overview-btn" title="전체보기로 돌아가기 (ESC)">&lt; 전체보기</button>
             <canvas id="canvas"></canvas>
             <canvas id="annotation-canvas"></canvas>
+          </div>
+          <!-- Overview 모드 컨테이너 (기본 표시) - Canvas 2D 무한 캔버스 -->
+          <div id="overview-container" class="overview-container">
+            <div id="version-bar" class="version-bar hidden">
+              <!-- JS에서 동적 생성 -->
+            </div>
+            <canvas id="overview-canvas"></canvas>
+            <div id="overview-notes" class="overview-notes-layer"></div>
+            <span id="overview-zoom-level" class="overview-zoom-indicator">100%</span>
+            <div class="overview-hint-bar">마우스 휠: 줌 | 드래그: 이동 | 더블클릭: 편집 | ESC: 전체보기</div>
           </div>
         </main>
 
         <!-- Feedback Sidebar (Right) -->
         <aside id="feedback-sidebar" class="feedback-sidebar">
           <div class="sidebar-header">
-            <h2>Annotations</h2>
+            <h2>어노테이션 목록</h2>
             <button id="sidebar-toggle" class="sidebar-toggle" title="Toggle Sidebar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="15 18 9 12 15 6"/>
@@ -182,18 +209,18 @@
                 <circle cx="12" cy="10" r="6"/>
                 <path d="M12 16v5"/>
               </svg>
-              <p>No annotations yet</p>
-              <span>Use annotation tools to add feedback markers</span>
+              <p>아직 어노테이션이 없습니다</p>
+              <span>어노테이션 도구로 피드백 마커를 추가하세요</span>
             </div>
           </div>
         </aside>
       </div>
 
       <footer class="bottom-bar">
-        <textarea id="notes" placeholder="Add general notes for Claude (optional)..."></textarea>
+        <textarea id="notes" placeholder="전체적인 수정 사항이나 맥락을 입력하세요..."></textarea>
         <div class="actions">
-          <button id="btn-cancel" class="cancel-btn">Cancel</button>
-          <button id="btn-send" class="send-btn">Send to Claude</button>
+          <button id="btn-cancel" class="cancel-btn">취소</button>
+          <button id="btn-send" class="send-btn">Claude에게 전송</button>
         </div>
       </footer>
 
@@ -204,24 +231,24 @@
     </div>
 
     <!-- Text Input Modal -->
-    <div id="text-input-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Enter text">
+    <div id="text-input-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="텍스트 입력">
       <div class="modal-content">
-        <input type="text" id="text-input" placeholder="Enter text..." aria-label="Text to add to canvas" />
-        <button id="text-submit">Add</button>
+        <input type="text" id="text-input" placeholder="텍스트를 입력하세요..." aria-label="캔버스에 추가할 텍스트" />
+        <button id="text-submit">추가</button>
       </div>
     </div>
 
     <!-- Annotation Feedback Modal -->
-    <div id="annotation-feedback-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Add annotation feedback">
+    <div id="annotation-feedback-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="어노테이션 피드백 추가">
       <div class="modal-content annotation-modal-content">
         <div class="annotation-modal-header">
-          <span id="annotation-modal-title">Annotation #1</span>
-          <button id="annotation-modal-close" class="modal-close-btn" aria-label="Close">&times;</button>
+          <span id="annotation-modal-title">어노테이션 #1</span>
+          <button id="annotation-modal-close" class="modal-close-btn" aria-label="닫기">&times;</button>
         </div>
-        <textarea id="annotation-feedback-input" placeholder="Add feedback for Claude about this component..." rows="4" aria-label="Feedback text"></textarea>
+        <textarea id="annotation-feedback-input" placeholder="이 컴포넌트에 대한 피드백을 Claude에게 전달하세요..." rows="4" aria-label="피드백 텍스트"></textarea>
         <div class="annotation-modal-footer">
-          <button id="annotation-modal-skip" class="modal-btn-secondary">Skip</button>
-          <button id="annotation-modal-save" class="modal-btn-primary">Save</button>
+          <button id="annotation-modal-skip" class="modal-btn-secondary">건너뛰기</button>
+          <button id="annotation-modal-save" class="modal-btn-primary">저장</button>
         </div>
       </div>
     </div>
@@ -230,13 +257,13 @@
     <div id="feedback-popover" class="feedback-popover hidden" role="dialog" aria-modal="true" aria-labelledby="popover-title-text">
       <div class="popover-content">
         <div class="popover-header">
-          <span id="popover-title-text" class="popover-title">Annotation Feedback</span>
-          <button id="popover-close" class="popover-close" aria-label="Close feedback dialog">&times;</button>
+          <span id="popover-title-text" class="popover-title">어노테이션 피드백</span>
+          <button id="popover-close" class="popover-close" aria-label="피드백 대화상자 닫기">&times;</button>
         </div>
-        <textarea id="popover-feedback" class="popover-textarea" placeholder="Add feedback for this annotation..." rows="3" aria-label="Feedback text"></textarea>
+        <textarea id="popover-feedback" class="popover-textarea" placeholder="이 어노테이션에 대한 피드백을 입력하세요..." rows="3" aria-label="피드백 텍스트"></textarea>
         <div class="popover-footer">
-          <span class="popover-hint">Escape to close</span>
-          <button id="popover-save" class="popover-save-btn">Save</button>
+          <span class="popover-hint">ESC로 닫기</span>
+          <button id="popover-save" class="popover-save-btn">저장</button>
         </div>
       </div>
     </div>

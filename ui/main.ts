@@ -44,6 +44,9 @@ interface Page {
   backgroundImage: HTMLImageElement | null;
   annotations: Annotation[];
   createdAt: number;
+  width: number;    // 페이지별 개별 캔버스 너비
+  height: number;   // 페이지별 개별 캔버스 높이
+  url?: string;     // iframe용 URL (외부 페이지 미리보기)
 }
 
 interface PageSubmitData {
@@ -60,6 +63,19 @@ interface PageSubmitData {
     feedback: string;
   }>;
 }
+
+// ============================================
+// DESIGN TEMPLATES (디자인 템플릿 사전 정의)
+// ============================================
+
+const TEMPLATES: Record<string, { width: number; height: number; name: string }> = {
+  "web": { width: 1440, height: 900, name: "웹 페이지" },
+  "mobile": { width: 390, height: 844, name: "모바일 화면" },
+  "ecommerce": { width: 750, height: 3000, name: "상세페이지" },
+  "card-news": { width: 1080, height: 1080, name: "카드뉴스" },
+  "social": { width: 1080, height: 1350, name: "소셜 미디어" },
+  "poster": { width: 1080, height: 1920, name: "포스터" },
+};
 
 // ============================================
 // UTILITY FUNCTIONS
@@ -426,6 +442,34 @@ class ShowMeCanvas {
   private flashTimeoutId: number | null = null;
   private errorToastTimeout: number | null = null;
 
+  // Overview 모드 상태 (기본: 전체보기)
+  private isOverviewMode = true;
+  private pageNotes: Map<string, string> = new Map();
+
+  // Overview 캔버스 뷰포트 변환 상태
+  private overviewScale = 1;
+  private overviewPanX = 0;
+  private overviewPanY = 0;
+  private isDraggingOverview = false;
+  private lastMouseX = 0;
+  private lastMouseY = 0;
+  private overviewEventsBound = false;
+
+  // Overview 프레임 레이아웃 상수
+  private readonly FRAME_GAP = 40;
+  private readonly FRAME_PADDING = 20;
+  private readonly FRAMES_PER_ROW = 3;
+
+  // Overview 프레임 이미지 캐시 (ImageData -> HTMLImageElement)
+  private overviewImageCache: Map<string, HTMLImageElement> = new Map();
+
+  // 버전 관리 상태
+  private versions: Record<string, string> = {};  // 버전명 -> 디렉토리 경로
+  private currentVersion: string = '';
+
+  // Overview 프레임 레이아웃 캐시 (더블클릭 히트 테스트용)
+  private _frameLayouts: Array<{ x: number; y: number; w: number; h: number }> = [];
+
   // Zoom and pan state
   private scale = 1.0;
   private minScale = 0.25;
@@ -452,6 +496,8 @@ class ShowMeCanvas {
     this.createInitialPage();
     this.renderPageSidebar();
     this.renderFeedbackSidebar();
+    this.loadPreloadImages();
+    this.switchToOverviewMode(); // 기본 전체보기 모드로 시작
   }
 
   private initCanvas(): void {
@@ -471,7 +517,7 @@ class ShowMeCanvas {
   }
 
   private createInitialPage(): void {
-    const page = this.createPage("Page 1");
+    const page = this.createPage("페이지 1");
     this.pages.push(page);
     this.saveState();
   }
@@ -486,6 +532,8 @@ class ShowMeCanvas {
       backgroundImage: null,
       annotations: [],
       createdAt: Date.now(),
+      width: this.canvas.width,   // 현재 캔버스 크기를 페이지에 저장
+      height: this.canvas.height,
     };
   }
 
@@ -688,6 +736,22 @@ class ShowMeCanvas {
     document.addEventListener("keyup", this.onKeyUp.bind(this));
     document.addEventListener("paste", this.onPaste.bind(this));
 
+    // Overview 모드 토글
+    document
+      .getElementById("btn-overview")!
+      .addEventListener("click", () => this.toggleOverviewMode());
+
+    // 전체보기로 돌아가기 버튼
+    document.getElementById("btn-back-to-overview")?.addEventListener("click", () => this.switchToOverviewMode());
+
+    // 디자인 템플릿 버튼 이벤트
+    document.querySelectorAll(".template-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = (btn as HTMLElement).dataset.template;
+        if (key) this.createPageFromTemplate(key);
+      });
+    });
+
     // Click outside to close menus
     document.addEventListener("click", (e) => {
       const addMenu = document.getElementById("add-page-menu")!;
@@ -856,10 +920,11 @@ class ShowMeCanvas {
 
   private getPoint(e: MouseEvent | Touch): Point {
     const rect = this.canvas.getBoundingClientRect();
-    // Account for zoom scale when calculating canvas coordinates
+    // CSS 표시 크기와 canvas 내부 해상도 비율로 좌표 변환
+    // getBoundingClientRect()는 wrapper transform(zoom)도 반영하므로 별도 scale 나누기 불필요
     return {
-      x: (e.clientX - rect.left) / this.scale,
-      y: (e.clientY - rect.top) / this.scale,
+      x: (e.clientX - rect.left) * (this.canvas.width / rect.width),
+      y: (e.clientY - rect.top) * (this.canvas.height / rect.height),
     };
   }
 
@@ -1040,6 +1105,83 @@ class ShowMeCanvas {
     }
 
     this.lastPoint = point;
+    this.renderAnnotationPreview(point);
+  }
+
+  // 드래그 중 어노테이션 프리뷰 렌더링 (반투명)
+  private renderAnnotationPreview(currentPoint: Point): void {
+    // 기존 어노테이션 다시 그리기
+    this.annotationRenderer.renderAll(
+      this.currentPage.annotations,
+      this.selectedAnnotationId,
+    );
+
+    const ctx = this.annotationCanvas.getContext("2d")!;
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    const previewColor = "#FF6B35";
+
+    switch (this.currentAnnotationType) {
+      case "area": {
+        const x = Math.min(this.startPoint.x, currentPoint.x);
+        const y = Math.min(this.startPoint.y, currentPoint.y);
+        const w = Math.abs(currentPoint.x - this.startPoint.x);
+        const h = Math.abs(currentPoint.y - this.startPoint.y);
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = previewColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = previewColor + "20";
+        ctx.fillRect(x, y, w, h);
+        ctx.setLineDash([]);
+        break;
+      }
+      case "arrow": {
+        ctx.beginPath();
+        ctx.moveTo(this.startPoint.x, this.startPoint.y);
+        ctx.lineTo(currentPoint.x, currentPoint.y);
+        ctx.strokeStyle = previewColor;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // 화살촉
+        const angle = Math.atan2(
+          currentPoint.y - this.startPoint.y,
+          currentPoint.x - this.startPoint.x,
+        );
+        const headLen = 15;
+        ctx.beginPath();
+        ctx.moveTo(currentPoint.x, currentPoint.y);
+        ctx.lineTo(
+          currentPoint.x - headLen * Math.cos(angle - Math.PI / 6),
+          currentPoint.y - headLen * Math.sin(angle - Math.PI / 6),
+        );
+        ctx.lineTo(
+          currentPoint.x - headLen * Math.cos(angle + Math.PI / 6),
+          currentPoint.y - headLen * Math.sin(angle + Math.PI / 6),
+        );
+        ctx.closePath();
+        ctx.fillStyle = previewColor;
+        ctx.fill();
+        break;
+      }
+      case "highlight": {
+        if (this.highlightPoints.length >= 2) {
+          ctx.beginPath();
+          ctx.moveTo(this.highlightPoints[0].x, this.highlightPoints[0].y);
+          for (let i = 1; i < this.highlightPoints.length; i++) {
+            ctx.lineTo(this.highlightPoints[i].x, this.highlightPoints[i].y);
+          }
+          ctx.strokeStyle = previewColor + "80";
+          ctx.lineWidth = 20;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.stroke();
+        }
+        break;
+      }
+    }
+
+    ctx.restore();
   }
 
   private onAnnotationMouseUp(e: MouseEvent): void {
@@ -1253,7 +1395,7 @@ class ShowMeCanvas {
       "annotation-feedback-input",
     ) as HTMLTextAreaElement;
 
-    title.textContent = `Annotation #${ann.number}`;
+    title.textContent = `어노테이션 #${ann.number}`;
     input.value = ann.feedback || "";
     modal.classList.remove("hidden");
     input.focus();
@@ -1378,6 +1520,532 @@ class ShowMeCanvas {
   }
 
   // ============================================
+  // OVERVIEW MODE (전체 페이지 조감도)
+  // ============================================
+
+  private toggleOverviewMode(): void {
+    if (this.isOverviewMode) {
+      this.switchToEditMode(this.currentPageIndex);
+    } else {
+      this.switchToOverviewMode();
+    }
+  }
+
+  private switchToEditMode(index: number): void {
+    this.isOverviewMode = false;
+    document.getElementById("overview-container")!.classList.add("hidden");
+    document.querySelector(".canvas-wrapper")!.classList.remove("hidden");
+    document.getElementById("btn-back-to-overview")!.style.display = "";
+    document.getElementById("btn-overview")!.classList.remove("active");
+    const indicator = document.getElementById("mode-indicator");
+    if (indicator) indicator.textContent = `편집 모드 - ${this.pages[index]?.name || ''}`;
+    const feedbackSidebar = document.getElementById("feedback-sidebar");
+    if (feedbackSidebar) feedbackSidebar.style.display = "";
+    this.switchToPage(index);
+  }
+
+  private switchToOverviewMode(): void {
+    this.saveCurrentPageState();
+    this.isOverviewMode = true;
+    document.querySelector(".canvas-wrapper")!.classList.add("hidden");
+    document.getElementById("overview-container")!.classList.remove("hidden");
+    document.getElementById("btn-back-to-overview")!.style.display = "none";
+    document.getElementById("btn-overview")!.classList.add("active");
+    const indicator = document.getElementById("mode-indicator");
+    if (indicator) indicator.textContent = "전체보기 모드";
+    const feedbackSidebar = document.getElementById("feedback-sidebar");
+    if (feedbackSidebar) feedbackSidebar.style.display = "none";
+    // 이미지 캐시 + 줌 초기화 (fitAllFrames 재계산)
+    this.overviewImageCache.clear();
+    this.overviewScale = 1;
+    this.overviewPanX = 0;
+    this.overviewPanY = 0;
+    this.bindOverviewEvents();
+    this.renderOverview();
+  }
+
+  private renderOverview(): void {
+    const container = document.getElementById("overview-container")!;
+    const oc = document.getElementById("overview-canvas") as HTMLCanvasElement;
+    const notesLayer = document.getElementById("overview-notes")!;
+
+    if (!oc || !notesLayer) return;
+
+    // 캔버스 크기를 컨테이너에 맞춤 (DPI 보정)
+    const dpr = window.devicePixelRatio || 1;
+    const displayW = container.clientWidth;
+    const displayH = container.clientHeight;
+    oc.width = displayW * dpr;
+    oc.height = displayH * dpr;
+    oc.style.width = displayW + "px";
+    oc.style.height = displayH + "px";
+
+    const ctx = oc.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, displayW, displayH);
+
+    // 배경 채우기
+    const bgColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--bg-primary").trim() || "#0a0a0a";
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, displayW, displayH);
+
+    // 뷰포트 변환 적용
+    ctx.save();
+    ctx.translate(this.overviewPanX, this.overviewPanY);
+    ctx.scale(this.overviewScale, this.overviewScale);
+
+    // 빈 상태 가이드 메시지
+    if (this.pages.length === 0) {
+      ctx.fillStyle = '#666';
+      ctx.font = '18px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('이미지를 여기에 드래그하거나', displayW / 2, displayH / 2 - 20);
+      ctx.fillText('+ 버튼으로 페이지를 추가하세요', displayW / 2, displayH / 2 + 10);
+      ctx.restore();
+      return; // 프레임 렌더링 스킵
+    }
+
+    const noteAreaHeight = 100; // 노트 텍스트 영역 높이
+
+    // 각 프레임의 논리 좌표를 미리 계산 (페이지별 개별 크기)
+    // 가로 나열 레이아웃: 프레임별 크기가 다르므로 같은 행에서 가장 큰 높이 기준
+    const frameLayouts: Array<{ x: number; y: number; w: number; h: number }> = [];
+    let cursorX = this.FRAME_PADDING;
+    let cursorY = this.FRAME_PADDING;
+    let rowMaxH = 0;
+    let colInRow = 0;
+
+    for (const page of this.pages) {
+      const fw = page.width || this.canvas.width || 1200;
+      const fh = page.height || this.canvas.height || 800;
+
+      // 행 넘김 판단: FRAMES_PER_ROW 초과 시 다음 행
+      if (colInRow >= this.FRAMES_PER_ROW && this.FRAMES_PER_ROW > 0) {
+        cursorX = this.FRAME_PADDING;
+        cursorY += rowMaxH + this.FRAME_GAP + noteAreaHeight;
+        rowMaxH = 0;
+        colInRow = 0;
+      }
+
+      frameLayouts.push({ x: cursorX, y: cursorY, w: fw, h: fh });
+      cursorX += fw + this.FRAME_GAP;
+      rowMaxH = Math.max(rowMaxH, fh);
+      colInRow++;
+    }
+
+    // 전체 바운딩 박스 계산
+    let totalW = 0;
+    let totalH = 0;
+    for (const fl of frameLayouts) {
+      totalW = Math.max(totalW, fl.x + fl.w + this.FRAME_PADDING);
+      totalH = Math.max(totalH, fl.y + fl.h + noteAreaHeight + this.FRAME_PADDING);
+    }
+
+    // 첫 렌더링 시 자동 줌 (모든 프레임이 화면에 보이도록)
+    if (this.overviewScale === 1 && this.overviewPanX === 0 && this.overviewPanY === 0 && this.pages.length > 0) {
+      const scaleX = displayW / totalW;
+      const scaleY = displayH / totalH;
+      this.overviewScale = Math.min(scaleX, scaleY, 1) * 0.9; // 90% 여백
+      // 중앙 정렬
+      this.overviewPanX = (displayW - totalW * this.overviewScale) / 2;
+      this.overviewPanY = (displayH - totalH * this.overviewScale) / 2;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, displayW, displayH);
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, displayW, displayH);
+      ctx.save();
+      ctx.translate(this.overviewPanX, this.overviewPanY);
+      ctx.scale(this.overviewScale, this.overviewScale);
+    }
+
+    // 각 페이지를 프레임으로 렌더링
+    this.pages.forEach((page, i) => {
+      const { x, y, w: frameWidth, h: frameHeight } = frameLayouts[i];
+
+      // 프레임 배경 (하얀색)
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, y, frameWidth, frameHeight);
+
+      // 프레임 테두리
+      ctx.strokeStyle = "#2a2a2a";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, frameWidth, frameHeight);
+
+      // 현재 페이지 하이라이트 (파란 테두리)
+      if (i === this.currentPageIndex) {
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x - 1, y - 1, frameWidth + 2, frameHeight + 2);
+      }
+
+      // 페이지 이미지 그리기
+      this.drawOverviewFrameImage(ctx, page, i, x, y, frameWidth, frameHeight);
+
+      // 프레임 이름 (프레임 위쪽)
+      ctx.fillStyle = "#999";
+      ctx.font = "12px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(page.name, x, y - 6);
+
+      // 어노테이션 수 뱃지
+      if (page.annotations.length > 0) {
+        const badgeText = String(page.annotations.length);
+        const badgeW = Math.max(28, ctx.measureText(badgeText).width + 16);
+        const badgeX = x + frameWidth - badgeW;
+        const badgeY = y - 12;
+        const badgeH = 16;
+        const badgeR = 8;
+
+        // 둥근 사각형 뱃지
+        ctx.fillStyle = "#3b82f6";
+        ctx.beginPath();
+        ctx.moveTo(badgeX + badgeR, badgeY);
+        ctx.lineTo(badgeX + badgeW - badgeR, badgeY);
+        ctx.arcTo(badgeX + badgeW, badgeY, badgeX + badgeW, badgeY + badgeR, badgeR);
+        ctx.lineTo(badgeX + badgeW, badgeY + badgeH - badgeR);
+        ctx.arcTo(badgeX + badgeW, badgeY + badgeH, badgeX + badgeW - badgeR, badgeY + badgeH, badgeR);
+        ctx.lineTo(badgeX + badgeR, badgeY + badgeH);
+        ctx.arcTo(badgeX, badgeY + badgeH, badgeX, badgeY + badgeH - badgeR, badgeR);
+        ctx.lineTo(badgeX, badgeY + badgeR);
+        ctx.arcTo(badgeX, badgeY, badgeX + badgeR, badgeY, badgeR);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "10px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + 12);
+        ctx.textAlign = "left";
+      }
+
+      // 프레임 간 화살표 (다음 프레임과 같은 행이면)
+      if (i < this.pages.length - 1) {
+        const nextLayout = frameLayouts[i + 1];
+        // 같은 행인지 확인 (y 좌표가 동일)
+        if (nextLayout.y === y) {
+          const ax1 = x + frameWidth + 5;
+          const ay = y + frameHeight / 2;
+          const ax2 = nextLayout.x - 5;
+          ctx.beginPath();
+          ctx.moveTo(ax1, ay);
+          ctx.lineTo(ax2, ay);
+          ctx.strokeStyle = "#3b82f6";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // 화살촉
+          ctx.beginPath();
+          ctx.moveTo(ax2, ay);
+          ctx.lineTo(ax2 - 6, ay - 4);
+          ctx.lineTo(ax2 - 6, ay + 4);
+          ctx.closePath();
+          ctx.fillStyle = "#3b82f6";
+          ctx.fill();
+        }
+      }
+    });
+
+    ctx.restore();
+
+    // HTML overlay: 수정 노트 텍스트박스 + iframe
+    notesLayer.innerHTML = "";
+    this.pages.forEach((page, i) => {
+      const { x, y, w: frameWidth, h: frameHeight } = frameLayouts[i];
+      const noteY = y + frameHeight + 4;
+
+      // 논리 좌표 -> 화면 좌표 변환
+      const screenX = x * this.overviewScale + this.overviewPanX;
+      const screenY = noteY * this.overviewScale + this.overviewPanY;
+      const screenW = frameWidth * this.overviewScale;
+
+      // iframe 오버레이 (page.url이 있는 경우)
+      if (page.url) {
+        const iframeScreenY = y * this.overviewScale + this.overviewPanY;
+        const scale = screenW / frameWidth;
+        const iframeWrapper = document.createElement("div");
+        iframeWrapper.className = "overview-iframe-wrapper";
+        iframeWrapper.style.position = "absolute";
+        iframeWrapper.style.left = screenX + "px";
+        iframeWrapper.style.top = iframeScreenY + "px";
+        iframeWrapper.style.width = screenW + "px";
+        iframeWrapper.style.height = (frameHeight * scale) + "px";
+        iframeWrapper.style.overflow = "hidden";
+
+        const iframe = document.createElement("iframe");
+        iframe.src = page.url;
+        iframe.style.width = frameWidth + "px";
+        iframe.style.height = frameHeight + "px";
+        iframe.style.transform = `scale(${scale})`;
+        iframe.style.transformOrigin = "0 0";
+        iframe.style.border = "none";
+        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
+
+        iframeWrapper.appendChild(iframe);
+        notesLayer.appendChild(iframeWrapper);
+      }
+
+      const ta = document.createElement("textarea");
+      ta.className = "overview-note-box";
+      ta.placeholder = "수정 내용을 입력하세요...";
+      ta.value = this.pageNotes.get(page.id) || "";
+      ta.style.left = screenX + "px";
+      ta.style.top = screenY + "px";
+      ta.style.width = screenW + "px";
+      // 고정 12px — HTML overlay이므로 Canvas transform과 무관
+      ta.style.fontSize = '12px';
+      ta.addEventListener("input", () => {
+        this.pageNotes.set(page.id, ta.value);
+      });
+      notesLayer.appendChild(ta);
+    });
+
+    // frameLayouts를 인스턴스에 저장 (더블클릭 히트 테스트용)
+    this._frameLayouts = frameLayouts;
+
+    // 줌 레벨 인디케이터 업데이트
+    const zoomEl = document.getElementById('overview-zoom-level');
+    if (zoomEl) zoomEl.textContent = Math.round(this.overviewScale * 100) + '%';
+  }
+
+  // Overview 프레임에 페이지 이미지를 그리는 헬퍼
+  private drawOverviewFrameImage(
+    ctx: CanvasRenderingContext2D,
+    page: Page,
+    index: number,
+    x: number, y: number,
+    w: number, h: number,
+  ): void {
+    // 현재 편집 중인 페이지: 메인 캔버스에서 직접 가져옴
+    if (index === this.currentPageIndex) {
+      try {
+        ctx.drawImage(this.canvas, x, y, w, h);
+        return;
+      } catch { /* 무시 */ }
+    }
+
+    // 이미지 캐시 확인
+    const cacheKey = `${page.id}_${page.undoStack.length}`;
+    const cached = this.overviewImageCache.get(cacheKey);
+    if (cached && cached.complete) {
+      try {
+        ctx.drawImage(cached, x, y, w, h);
+        return;
+      } catch { /* 무시 */ }
+    }
+
+    // undoStack에 ImageData가 있으면 임시 캔버스로 변환
+    if (page.undoStack.length > 0) {
+      const state = page.undoStack[page.undoStack.length - 1];
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = state.imageData.width;
+      tempCanvas.height = state.imageData.height;
+      tempCanvas.getContext("2d")!.putImageData(state.imageData, 0, 0);
+      ctx.drawImage(tempCanvas, x, y, w, h);
+
+      // 캐시에 저장 (다음 렌더에서 빠르게)
+      const img = new Image();
+      img.src = tempCanvas.toDataURL();
+      this.overviewImageCache.set(cacheKey, img);
+      return;
+    }
+
+    // backgroundImage가 있으면 직접 그리기
+    if (page.backgroundImage) {
+      try {
+        ctx.drawImage(page.backgroundImage, x, y, w, h);
+        return;
+      } catch { /* 무시 */ }
+    }
+
+    // 비어있는 페이지 표시
+    ctx.fillStyle = "#ccc";
+    ctx.font = "14px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("(비어 있음)", x + w / 2, y + h / 2);
+    ctx.textAlign = "left";
+  }
+
+  // Overview 캔버스 이벤트 바인딩 (줌, 팬, 더블클릭)
+  private bindOverviewEvents(): void {
+    if (this.overviewEventsBound) return;
+    this.overviewEventsBound = true;
+
+    const oc = document.getElementById("overview-canvas") as HTMLCanvasElement;
+    if (!oc) return;
+
+    // 줌 (마우스 휠)
+    oc.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+      const oldScale = this.overviewScale;
+      this.overviewScale *= zoomFactor;
+      this.overviewScale = Math.max(0.2, Math.min(3, this.overviewScale));
+
+      // 마우스 포인터 위치를 중심으로 줌
+      const rect = oc.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const scaleChange = this.overviewScale / oldScale;
+      this.overviewPanX = mx - (mx - this.overviewPanX) * scaleChange;
+      this.overviewPanY = my - (my - this.overviewPanY) * scaleChange;
+
+      this.renderOverview();
+    }, { passive: false });
+
+    // 팬 (드래그)
+    oc.addEventListener("mousedown", (e) => {
+      if (e.button === 0) {
+        this.isDraggingOverview = true;
+        this.lastMouseX = e.clientX;
+        this.lastMouseY = e.clientY;
+      }
+    });
+    oc.addEventListener("mousemove", (e) => {
+      if (this.isDraggingOverview) {
+        this.overviewPanX += e.clientX - this.lastMouseX;
+        this.overviewPanY += e.clientY - this.lastMouseY;
+        this.lastMouseX = e.clientX;
+        this.lastMouseY = e.clientY;
+        this.renderOverview();
+      }
+    });
+    oc.addEventListener("mouseup", () => {
+      this.isDraggingOverview = false;
+    });
+    oc.addEventListener("mouseleave", () => {
+      this.isDraggingOverview = false;
+    });
+
+    // 드래그 앤 드롭 (이미지 파일)
+    const container = document.getElementById("overview-container")!;
+    container.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = "copy";
+    });
+    container.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const files = e.dataTransfer?.files;
+      if (files) {
+        for (const file of Array.from(files)) {
+          if (file.type.startsWith("image/")) {
+            this.createPageFromImage(file);
+          }
+        }
+        // overview 갱신
+        if (this.isOverviewMode) {
+          this.overviewImageCache.clear();
+          this.overviewScale = 1;
+          this.overviewPanX = 0;
+          this.overviewPanY = 0;
+          this.renderOverview();
+        }
+      }
+    });
+
+    // 더블클릭 -> 편집 모드로 전환 (캐시된 프레임 레이아웃 사용)
+    oc.addEventListener("dblclick", (e) => {
+      const rect = oc.getBoundingClientRect();
+      // 화면 좌표 -> 논리 좌표 변환
+      const mx = (e.clientX - rect.left - this.overviewPanX) / this.overviewScale;
+      const my = (e.clientY - rect.top - this.overviewPanY) / this.overviewScale;
+
+      for (let i = 0; i < this._frameLayouts.length; i++) {
+        const { x: fx, y: fy, w: fw, h: fh } = this._frameLayouts[i];
+        if (mx >= fx && mx <= fx + fw && my >= fy && my <= fy + fh) {
+          this.switchToEditMode(i);
+          return;
+        }
+      }
+    });
+  }
+
+  // ============================================
+  // DESIGN TEMPLATE (디자인 템플릿으로 페이지 생성)
+  // ============================================
+
+  private createPageFromTemplate(key: string): void {
+    const template = TEMPLATES[key];
+    if (!template) return;
+
+    document.getElementById("add-page-menu")!.classList.add("hidden");
+    this.saveCurrentPageState();
+
+    const page = this.createPage(`${template.name} ${this.pages.length + 1}`);
+    // 템플릿 크기를 페이지에 저장
+    page.width = template.width;
+    page.height = template.height;
+    this.pages.push(page);
+
+    // 새 페이지로 전환 후 캔버스 크기를 템플릿에 맞게 조정
+    this.currentPageIndex = this.pages.length - 1;
+    this.selectedAnnotationId = null;
+    this.hidePopover();
+
+    // 캔버스 크기 변경
+    this.canvas.width = template.width;
+    this.canvas.height = template.height;
+    this.annotationCanvas.width = template.width;
+    this.annotationCanvas.height = template.height;
+
+    // 흰색 배경 채우기
+    this.ctx.fillStyle = "#ffffff";
+    this.ctx.fillRect(0, 0, template.width, template.height);
+    this.ctx.lineCap = "round";
+    this.ctx.lineJoin = "round";
+
+    // 템플릿 가이드 라인 그리기
+    this.drawTemplateGuide(key, template.width, template.height);
+
+    this.saveState();
+    this.zoomFit();
+    this.renderPageSidebar();
+    this.renderFeedbackSidebar();
+  }
+
+  private drawTemplateGuide(key: string, width: number, height: number): void {
+    // 경량 가이드 라인 (연한 회색 점선)
+    this.ctx.strokeStyle = "#e0e0e0";
+    this.ctx.lineWidth = 1;
+    this.ctx.setLineDash([8, 4]);
+
+    if (key === "web") {
+      // 헤더/콘텐츠/푸터 구분선
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 80);
+      this.ctx.lineTo(width, 80);
+      this.ctx.moveTo(0, height - 60);
+      this.ctx.lineTo(width, height - 60);
+      this.ctx.stroke();
+    } else if (key === "mobile") {
+      // 상단바/콘텐츠/하단바
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 44);
+      this.ctx.lineTo(width, 44);
+      this.ctx.moveTo(0, height - 50);
+      this.ctx.lineTo(width, height - 50);
+      this.ctx.stroke();
+    } else if (key === "ecommerce") {
+      // 상품 이미지/상세 구분선
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 750);
+      this.ctx.lineTo(width, 750);
+      this.ctx.moveTo(0, 1500);
+      this.ctx.lineTo(width, 1500);
+      this.ctx.stroke();
+    }
+
+    this.ctx.setLineDash([]);
+
+    // 템플릿 이름 워터마크 (아주 연하게)
+    this.ctx.fillStyle = "#f0f0f0";
+    this.ctx.font = "14px sans-serif";
+    this.ctx.textAlign = "right";
+    this.ctx.fillText(`${TEMPLATES[key].name} (${width}x${height})`, width - 10, height - 10);
+    this.ctx.textAlign = "left";
+  }
+
+  // ============================================
   // PAGE MANAGEMENT
   // ============================================
 
@@ -1390,16 +2058,18 @@ class ShowMeCanvas {
     document.getElementById("add-page-menu")!.classList.add("hidden");
     this.saveCurrentPageState();
 
-    const page = this.createPage(`Page ${this.pages.length + 1}`);
+    const page = this.createPage(`페이지 ${this.pages.length + 1}`);
     this.pages.push(page);
     this.switchToPage(this.pages.length - 1);
   }
 
   private onPageImageImport(e: Event): void {
     document.getElementById("add-page-menu")!.classList.add("hidden");
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (file) {
-      this.createPageFromImage(file);
+    const files = (e.target as HTMLInputElement).files;
+    if (files) {
+      for (const file of Array.from(files)) {
+        this.createPageFromImage(file);
+      }
     }
     (e.target as HTMLInputElement).value = "";
   }
@@ -1407,18 +2077,134 @@ class ShowMeCanvas {
   private createPageFromImage(file: File): void {
     const reader = new FileReader();
     reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        this.saveCurrentPageState();
-
-        const page = this.createPage(`Page ${this.pages.length + 1}`);
-        page.backgroundImage = img;
-        this.pages.push(page);
-        this.switchToPage(this.pages.length - 1);
-      };
-      img.src = e.target?.result as string;
+      const dataUrl = e.target?.result as string;
+      this.createPageFromDataUrl(dataUrl, file.name || `페이지 ${this.pages.length + 1}`);
     };
     reader.readAsDataURL(file);
+  }
+
+  // dataUrl로 직접 페이지 생성 (preload 및 일반 import 공용)
+  private createPageFromDataUrl(dataUrl: string, name: string): void {
+    const img = new Image();
+    img.onload = () => {
+      this.saveCurrentPageState();
+      const page = this.createPage(name);
+      page.backgroundImage = img;
+      // 이미지 원본 크기를 페이지에 저장
+      page.width = img.naturalWidth || img.width;
+      page.height = img.naturalHeight || img.height;
+      this.pages.push(page);
+      this.renderPageSidebar();
+      this.switchToPage(this.pages.length - 1);
+    };
+    img.src = dataUrl;
+  }
+
+  // 서버에서 전달된 preload 이미지/URL을 자동 로드
+  private async loadPreloadImages(): Promise<void> {
+    try {
+      const res = await fetch("/api/context");
+      const ctx = await res.json();
+
+      // preloadImages 처리 (이미지 파일)
+      if (ctx.preloadImages && Array.isArray(ctx.preloadImages) && ctx.preloadImages.length > 0) {
+        for (const imgPath of ctx.preloadImages) {
+          try {
+            const imgRes = await fetch(`/api/preload-image?path=${encodeURIComponent(imgPath)}`);
+            if (imgRes.ok) {
+              const { dataUrl, name } = await imgRes.json();
+              this.createPageFromDataUrl(dataUrl, name || `캡처 ${this.pages.length + 1}`);
+            }
+          } catch {
+            // 개별 이미지 로드 실패 시 스킵
+          }
+        }
+      }
+
+      // preloadUrls 처리 (iframe으로 렌더링할 외부 URL)
+      if (ctx.preloadUrls && Array.isArray(ctx.preloadUrls)) {
+        for (const url of ctx.preloadUrls) {
+          try {
+            const hostname = new URL(url).hostname || url;
+            const page = this.createPage(hostname);
+            page.url = url;
+            page.width = 1440;  // 기본 데스크톱 뷰포트
+            page.height = 900;
+            this.pages.push(page);
+            this.renderPageSidebar();
+          } catch {
+            // 잘못된 URL 스킵
+          }
+        }
+      }
+
+      // 버전 정보 로드
+      if (ctx.versions && typeof ctx.versions === 'object') {
+        this.versions = ctx.versions;
+        this.currentVersion = ctx.currentVersion || '';
+        this.renderVersionBar();
+      }
+    } catch {
+      // preload 실패 시 무시 (수동 업로드로 폴백)
+    }
+  }
+
+  // 버전 바 렌더링 (2개 이상 버전이 있을 때만 표시)
+  private renderVersionBar(): void {
+    const bar = document.getElementById('version-bar');
+    if (!bar) return;
+
+    if (!this.versions || Object.keys(this.versions).length < 2) {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    bar.classList.remove('hidden');
+    bar.innerHTML = '';
+
+    const versionKeys = Object.keys(this.versions).sort();
+    for (const v of versionKeys) {
+      const btn = document.createElement('button');
+      btn.className = 'version-btn' + (v === this.currentVersion ? ' active' : '');
+      btn.textContent = v;
+      btn.addEventListener('click', () => this.switchVersion(v));
+      bar.appendChild(btn);
+    }
+  }
+
+  // 버전 전환: 해당 버전 디렉토리의 이미지로 페이지 교체
+  private async switchVersion(version: string): Promise<void> {
+    this.currentVersion = version;
+    this.renderVersionBar();
+
+    const dirPath = this.versions[version];
+    if (!dirPath) return;
+
+    // 각 페이지의 이미지를 해당 버전 디렉토리에서 로드하여 교체
+    for (let i = 0; i < this.pages.length; i++) {
+      const page = this.pages[i];
+      // 버전 디렉토리 경로 + 페이지 이름으로 이미지 파일 조합
+      const separator = dirPath.endsWith('/') ? '' : '/';
+      const versionImagePath = dirPath + separator + page.name;
+      try {
+        const res = await fetch('/api/preload-image?path=' + encodeURIComponent(versionImagePath));
+        if (res.ok) {
+          const { dataUrl } = await res.json();
+          const img = new Image();
+          img.onload = () => {
+            page.backgroundImage = img;
+            this.overviewImageCache.delete(page.id);
+            // 마지막 페이지 처리 완료 후 전체 뷰 갱신
+            if (i === this.pages.length - 1) {
+              this.renderOverview();
+            }
+          };
+          img.src = dataUrl;
+        }
+      } catch {
+        // 개별 버전 이미지 로드 실패 시 스킵
+      }
+    }
   }
 
   private saveCurrentPageState(): void {
@@ -1437,8 +2223,32 @@ class ShowMeCanvas {
     this.selectedAnnotationId = null;
     this.hidePopover();
 
-    // Restore page state
+    // 페이지별 캔버스 크기 복원 + 뷰포트 맞춤
     const page = this.currentPage;
+    if (page.width && page.height) {
+      this.canvas.width = page.width;
+      this.canvas.height = page.height;
+      this.annotationCanvas.width = page.width;
+      this.annotationCanvas.height = page.height;
+      this.ctx.lineCap = "round";
+      this.ctx.lineJoin = "round";
+
+      // 뷰포트에 맞게 CSS 크기 조절 (전체 페이지가 보이도록)
+      const container = document.querySelector(".canvas-container") as HTMLElement;
+      if (container) {
+        const cw = container.clientWidth - 32;
+        const ch = container.clientHeight - 32;
+        const scale = Math.min(cw / page.width, ch / page.height, 1);
+        const cssW = Math.round(page.width * scale);
+        const cssH = Math.round(page.height * scale);
+        this.canvas.style.width = cssW + "px";
+        this.canvas.style.height = cssH + "px";
+        this.annotationCanvas.style.width = cssW + "px";
+        this.annotationCanvas.style.height = cssH + "px";
+      }
+    }
+
+    // Restore page state
     if (page.undoStack.length > 0) {
       const state = page.undoStack[page.undoStack.length - 1];
       this.ctx.putImageData(state.imageData, 0, 0);
@@ -1476,7 +2286,7 @@ class ShowMeCanvas {
 
   private renamePage(index: number): void {
     const page = this.pages[index];
-    const newName = prompt("Enter page name:", page.name);
+    const newName = prompt("페이지 이름을 입력하세요:", page.name);
     if (newName && newName.trim()) {
       page.name = newName.trim();
       this.renderPageSidebar();
@@ -1503,7 +2313,7 @@ class ShowMeCanvas {
         <div class="page-info">
           <span class="page-name">${escapeHtml(page.name)}</span>
           <div class="page-actions">
-            <button class="page-action-btn rename-btn" title="Rename">
+            <button class="page-action-btn rename-btn" title="이름 변경">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                 <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -1512,7 +2322,7 @@ class ShowMeCanvas {
             ${
               this.pages.length > 1
                 ? `
-            <button class="page-action-btn delete-btn" title="Delete">
+            <button class="page-action-btn delete-btn" title="삭제">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="3 6 5 6 21 6"/>
                 <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
@@ -1541,7 +2351,7 @@ class ShowMeCanvas {
       // Delete button
       item.querySelector(".delete-btn")?.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (confirm(`Delete "${page.name}"?`)) {
+        if (confirm(`"${page.name}"을(를) 삭제하시겠습니까?`)) {
           this.deletePage(index);
         }
       });
@@ -1599,20 +2409,20 @@ class ShowMeCanvas {
       item.dataset.annotationId = ann.id;
 
       const typeLabels: Record<string, string> = {
-        pin: "Pin",
-        area: "Area",
-        arrow: "Arrow",
-        highlight: "Highlight",
+        pin: "핀",
+        area: "영역",
+        arrow: "화살표",
+        highlight: "강조",
       };
-      const typeLabel = typeLabels[ann.type] ?? "Unknown";
+      const typeLabel = typeLabels[ann.type] ?? "알 수 없음";
 
       item.innerHTML = `
         <div class="annotation-header">
-          <span class="annotation-number" title="Click to highlight on canvas">#${escapeHtml(String(ann.number))}</span>
+          <span class="annotation-number" title="클릭하여 캔버스에서 강조">#${escapeHtml(String(ann.number))}</span>
           <span class="annotation-type">${escapeHtml(typeLabel)}</span>
-          <button class="annotation-delete-btn" title="Delete annotation" aria-label="Delete annotation">×</button>
+          <button class="annotation-delete-btn" title="어노테이션 삭제" aria-label="어노테이션 삭제">×</button>
         </div>
-        <textarea class="feedback-input" placeholder="Click to add feedback for Claude..." aria-label="Feedback for annotation ${ann.number}">${escapeHtml(ann.feedback)}</textarea>
+        <textarea class="feedback-input" placeholder="Claude에게 전달할 피드백을 입력하세요..." aria-label="어노테이션 ${ann.number} 피드백">${escapeHtml(ann.feedback)}</textarea>
       `;
 
       // Click to select
@@ -1636,8 +2446,8 @@ class ShowMeCanvas {
           // Confirm before deleting if annotation has feedback
           const hasContent = ann.feedback && ann.feedback.trim().length > 0;
           const message = hasContent
-            ? `Delete annotation #${ann.number} with feedback? This cannot be undone.`
-            : `Delete annotation #${ann.number}?`;
+            ? `피드백이 있는 어노테이션 #${ann.number}을(를) 삭제하시겠습니까? 되돌릴 수 없습니다.`
+            : `어노테이션 #${ann.number}을(를) 삭제하시겠습니까?`;
           if (confirm(message)) {
             this.deleteAnnotation(ann.id);
           }
@@ -1828,13 +2638,17 @@ class ShowMeCanvas {
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLTextAreaElement;
 
-    // Always allow Escape to close modals
+    // Always allow Escape to close modals / 전체보기 복귀
     if (e.key === "Escape") {
       this.hideTextModal();
       this.hideAnnotationFeedbackModal();
       this.hidePopover();
       this.selectedAnnotationId = null;
       this.renderAnnotations();
+      // 편집 모드에서 ESC -> 전체보기로 돌아가기
+      if (!this.isOverviewMode) {
+        this.switchToOverviewMode();
+      }
       return;
     }
 
@@ -1962,7 +2776,7 @@ class ShowMeCanvas {
     const originalText = sendBtn.textContent;
 
     sendBtn.disabled = true;
-    sendBtn.textContent = "Sending...";
+    sendBtn.textContent = "전송 중...";
 
     const globalNotes = (
       document.getElementById("notes") as HTMLTextAreaElement
@@ -1989,8 +2803,8 @@ class ShowMeCanvas {
         id: page.id,
         name: page.name,
         image: imageData,
-        width: this.canvas.width,
-        height: this.canvas.height,
+        width: page.width || this.canvas.width,
+        height: page.height || this.canvas.height,
         annotations: page.annotations.map((ann) => ({
           id: ann.id,
           type: ann.type,
@@ -2005,6 +2819,12 @@ class ShowMeCanvas {
       action: "submit",
       pages,
       globalNotes,
+      pageNotes: Object.fromEntries(this.pageNotes),
+      flow: this.pages.map((p, i) =>
+        i < this.pages.length - 1
+          ? { from: p.id, to: this.pages[i + 1].id, label: "" }
+          : null
+      ).filter(Boolean),
     };
 
     try {
@@ -2017,14 +2837,14 @@ class ShowMeCanvas {
       if (response.ok) {
         window.close();
       } else {
-        this.showError("Failed to send. Please try again.");
+        this.showError("전송 실패. 다시 시도해 주세요.");
       }
     } catch (err) {
       console.error("Failed to send:", err);
-      this.showError("Network error. Please check your connection.");
+      this.showError("네트워크 오류. 연결 상태를 확인해 주세요.");
     } finally {
       sendBtn.disabled = false;
-      sendBtn.textContent = originalText || "Send to Claude";
+      sendBtn.textContent = originalText || "Claude에게 전송";
     }
   }
 

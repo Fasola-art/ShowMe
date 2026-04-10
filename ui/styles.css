@@ -1,3 +1,15 @@
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #141414;
+  --bg-tertiary: #1e1e1e;
+  --border: #2a2a2a;
+  --border-hover: #404040;
+  --text-primary: #e5e5e5;
+  --text-secondary: #999;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -7,8 +19,8 @@
 body {
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #1a1a2e;
-  color: #eee;
+  background: var(--bg-primary);
+  color: var(--text-primary);
   height: 100vh;
   overflow: hidden;
 }
@@ -28,8 +40,8 @@ body {
   align-items: center;
   gap: 16px;
   padding: 10px 16px;
-  background: #16213e;
-  border-bottom: 1px solid #0f3460;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
@@ -42,7 +54,7 @@ body {
 .divider {
   width: 1px;
   height: 28px;
-  background: #0f3460;
+  background: var(--border);
 }
 
 .tool-btn {
@@ -60,12 +72,12 @@ body {
 }
 
 .tool-btn:hover {
-  background: #0f3460;
+  background: var(--bg-tertiary);
   color: #fff;
 }
 
 .tool-btn.active {
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
 }
 
@@ -113,7 +125,7 @@ body {
   padding: 8px 14px;
   border: none;
   border-radius: 6px;
-  background: #0f3460;
+  background: var(--border);
   color: #fff;
   cursor: pointer;
   font-size: 13px;
@@ -121,7 +133,7 @@ body {
 }
 
 .action-btn:hover {
-  background: #1a4a7a;
+  background: var(--border-hover);
 }
 
 .action-btn:disabled {
@@ -130,7 +142,7 @@ body {
 }
 
 .action-btn:disabled:hover {
-  background: #0f3460;
+  background: var(--border);
 }
 
 #color-picker {
@@ -164,7 +176,7 @@ body {
   font-size: 12px;
   color: #888;
   font-weight: 500;
-  background: #0f3460;
+  background: var(--border);
   padding: 6px 8px;
   border-radius: 4px;
 }
@@ -186,8 +198,8 @@ body {
 .page-sidebar {
   width: 160px;
   min-width: 160px;
-  background: #16213e;
-  border-right: 1px solid #0f3460;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
 }
@@ -197,7 +209,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  border-bottom: 1px solid #0f3460;
+  border-bottom: 1px solid var(--border);
   font-size: 13px;
   font-weight: 600;
 }
@@ -211,7 +223,7 @@ body {
   height: 28px;
   border: none;
   border-radius: 6px;
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
   font-size: 18px;
   cursor: pointer;
@@ -222,7 +234,7 @@ body {
 }
 
 .add-page-btn:hover {
-  background: #ff6b6b;
+  background: var(--accent-hover);
 }
 
 .add-page-menu {
@@ -230,8 +242,8 @@ body {
   top: 100%;
   right: 0;
   margin-top: 4px;
-  background: #1a1a2e;
-  border: 1px solid #0f3460;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
   z-index: 100;
@@ -255,7 +267,7 @@ body {
 }
 
 .add-page-option:hover {
-  background: #0f3460;
+  background: var(--border);
 }
 
 .page-list {
@@ -265,7 +277,7 @@ body {
 }
 
 .page-item {
-  background: #1a1a2e;
+  background: var(--bg-primary);
   border: 2px solid transparent;
   border-radius: 8px;
   margin-bottom: 8px;
@@ -275,11 +287,11 @@ body {
 }
 
 .page-item:hover {
-  border-color: #0f3460;
+  border-color: var(--border);
 }
 
 .page-item.active {
-  border-color: #e94560;
+  border-color: var(--accent);
 }
 
 .page-thumbnail {
@@ -336,12 +348,12 @@ body {
 }
 
 .page-action-btn:hover {
-  background: #0f3460;
+  background: var(--border);
   color: #fff;
 }
 
 .page-action-btn.delete-btn:hover {
-  background: #e94560;
+  background: var(--accent);
 }
 
 /* ============================================
@@ -351,10 +363,10 @@ body {
 .canvas-container {
   flex: 1;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 16px;
-  background: #1a1a2e;
+  background: var(--bg-primary);
   overflow: auto;
   position: relative;
 }
@@ -362,6 +374,7 @@ body {
 .canvas-wrapper {
   position: relative;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 #canvas {
@@ -392,8 +405,8 @@ body {
 .feedback-sidebar {
   width: 280px;
   min-width: 280px;
-  background: #16213e;
-  border-left: 1px solid #0f3460;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   transition:
@@ -413,7 +426,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 12px 14px;
-  border-bottom: 1px solid #0f3460;
+  border-bottom: 1px solid var(--border);
 }
 
 .sidebar-header h2 {
@@ -436,7 +449,7 @@ body {
 }
 
 .sidebar-toggle:hover {
-  background: #0f3460;
+  background: var(--border);
   color: #fff;
 }
 
@@ -480,8 +493,8 @@ body {
 
 /* Annotation Items */
 .annotation-item {
-  background: #1a1a2e;
-  border: 1px solid #0f3460;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
   margin-bottom: 8px;
@@ -525,9 +538,9 @@ body {
 .annotation-delete-btn {
   width: 24px;
   height: 24px;
-  border: 1px solid #e94560;
+  border: 1px solid var(--accent);
   background: transparent;
-  color: #e94560;
+  color: var(--accent);
   font-size: 16px;
   font-weight: bold;
   cursor: pointer;
@@ -544,7 +557,7 @@ body {
 }
 
 .annotation-delete-btn:hover {
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
   opacity: 1;
 }
@@ -552,9 +565,9 @@ body {
 .feedback-input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #0f3460;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #16213e;
+  background: var(--bg-secondary);
   color: #fff;
   font-size: 12px;
   resize: none;
@@ -580,17 +593,17 @@ body {
   align-items: center;
   gap: 16px;
   padding: 12px 16px;
-  background: #16213e;
-  border-top: 1px solid #0f3460;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
 }
 
 #notes {
   flex: 1;
   height: 46px;
   padding: 10px 12px;
-  border: 1px solid #0f3460;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #1a1a2e;
+  background: var(--bg-primary);
   color: #fff;
   font-size: 13px;
   resize: none;
@@ -617,15 +630,15 @@ body {
 }
 
 .cancel-btn:hover {
-  border-color: #e94560;
-  color: #e94560;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .send-btn {
   padding: 10px 28px;
   border: none;
   border-radius: 8px;
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
   cursor: pointer;
   font-size: 13px;
@@ -634,7 +647,7 @@ body {
 }
 
 .send-btn:hover {
-  background: #ff6b6b;
+  background: var(--accent-hover);
 }
 
 .send-btn:disabled {
@@ -648,12 +661,12 @@ body {
   padding: 8px 16px;
   font-size: 12px;
   color: #666;
-  background: #0f0f1a;
-  border-top: 1px solid #0f3460;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
 }
 
 .attribution a {
-  color: #e94560;
+  color: var(--accent);
   text-decoration: none;
   margin-left: 8px;
 }
@@ -687,16 +700,16 @@ body {
   display: flex;
   gap: 10px;
   padding: 16px;
-  background: #16213e;
+  background: var(--bg-secondary);
   border-radius: 12px;
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
 }
 
 .modal-content input {
   padding: 10px 14px;
-  border: 1px solid #0f3460;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #1a1a2e;
+  background: var(--bg-primary);
   color: #fff;
   font-size: 14px;
   width: 260px;
@@ -706,7 +719,7 @@ body {
   padding: 10px 20px;
   border: none;
   border-radius: 8px;
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
   cursor: pointer;
   font-size: 13px;
@@ -728,7 +741,7 @@ body {
 #annotation-modal-title {
   font-size: 16px;
   font-weight: 600;
-  color: #e94560;
+  color: var(--accent);
 }
 
 .modal-close-btn {
@@ -747,9 +760,9 @@ body {
 
 #annotation-feedback-input {
   padding: 12px;
-  border: 1px solid #0f3460;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #1a1a2e;
+  background: var(--bg-primary);
   color: #fff;
   font-size: 14px;
   resize: vertical;
@@ -759,7 +772,7 @@ body {
 
 #annotation-feedback-input:focus {
   outline: none;
-  border-color: #e94560;
+  border-color: var(--accent);
 }
 
 .annotation-modal-footer {
@@ -770,7 +783,7 @@ body {
 
 .modal-btn-secondary {
   padding: 10px 20px;
-  border: 1px solid #0f3460;
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
   color: #888;
@@ -779,7 +792,7 @@ body {
 }
 
 .modal-btn-secondary:hover {
-  background: #0f3460;
+  background: var(--border);
   color: #fff;
 }
 
@@ -787,14 +800,14 @@ body {
   padding: 10px 20px;
   border: none;
   border-radius: 8px;
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
   cursor: pointer;
   font-size: 13px;
 }
 
 .modal-btn-primary:hover {
-  background: #d63850;
+  background: var(--accent-hover);
 }
 
 /* ============================================
@@ -813,8 +826,8 @@ body {
 }
 
 .popover-content {
-  background: #16213e;
-  border: 1px solid #0f3460;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   overflow: hidden;
@@ -825,7 +838,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 10px 14px;
-  border-bottom: 1px solid #0f3460;
+  border-bottom: 1px solid var(--border);
 }
 
 .popover-title {
@@ -850,7 +863,7 @@ body {
 }
 
 .popover-close:hover {
-  color: #e94560;
+  color: var(--accent);
 }
 
 .popover-textarea {
@@ -888,7 +901,7 @@ body {
   padding: 6px 16px;
   border: none;
   border-radius: 6px;
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
   font-size: 12px;
   cursor: pointer;
@@ -896,7 +909,7 @@ body {
 }
 
 .popover-save-btn:hover {
-  background: #ff6b6b;
+  background: var(--accent-hover);
 }
 
 /* ============================================
@@ -913,12 +926,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #0f3460;
+  background: var(--border);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #1a4a7a;
+  background: var(--border-hover);
 }
 
 /* ============================================
@@ -934,11 +947,11 @@ body {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  background: #e94560;
+  background: var(--accent);
   border-radius: 8px;
   color: #fff;
   font-size: 13px;
-  box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
   z-index: 2000;
   animation: slideUp 0.3s ease;
 }
@@ -970,4 +983,467 @@ body {
 .send-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* ============================================
+   OVERVIEW MODE (전체 페이지 조감도)
+   ============================================ */
+
+.overview-container {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.overview-container.hidden {
+  display: none;
+}
+
+#overview-canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#overview-canvas:active {
+  cursor: grabbing;
+}
+.overview-notes-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.overview-notes-layer textarea {
+  pointer-events: auto;
+}
+.overview-note-box {
+  position: absolute;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 12px;
+  padding: 6px 8px;
+  font-family: inherit;
+  min-height: 50px;
+  max-height: 80px;
+  overflow-y: auto;
+  resize: none;
+  width: 200px;
+}
+.overview-note-box:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.overview-note-box::placeholder {
+  color: var(--text-secondary);
+}
+.overview-frame-label {
+  position: absolute;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.overview-ann-count {
+  position: absolute;
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+/* Overview 흐름도 */
+.overview-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.flow-node {
+  padding: 6px 14px;
+  background: var(--border);
+  color: #eee;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.flow-arrow {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Overview 카드 그리드 */
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.overview-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.overview-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
+}
+
+.overview-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.overview-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #eee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overview-card-badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff6b35;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 11px;
+}
+
+.overview-card-image {
+  position: relative;
+  cursor: pointer;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.overview-card-image canvas,
+.overview-card-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.overview-card-image:hover {
+  opacity: 0.85;
+}
+
+/* 어노테이션 뱃지 목록 */
+.overview-card-annotations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(10, 10, 10, 0.85);
+}
+
+.overview-ann-badge {
+  padding: 2px 8px;
+  background: var(--border);
+  color: #aaa;
+  font-size: 10px;
+  border-radius: 4px;
+}
+
+.overview-ann-badge.has-feedback {
+  background: #ff6b35;
+  color: #fff;
+}
+
+/* 수정 노트 textarea */
+.overview-card-note {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-family: inherit;
+  resize: none;
+  min-height: 60px;
+}
+
+.overview-card-note::placeholder {
+  color: #555;
+}
+
+.overview-card-note:focus {
+  outline: none;
+  background: rgba(30, 30, 30, 0.3);
+}
+
+/* Overview 토글 버튼 활성화 */
+.overview-toggle.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ============================================
+   TEMPLATE MENU (디자인 템플릿 메뉴)
+   ============================================ */
+
+.add-page-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.add-page-section-label {
+  display: block;
+  padding: 6px 14px 2px;
+  font-size: 10px;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.template-option {
+  font-size: 11px !important;
+  color: #bbb !important;
+}
+
+.template-option:hover {
+  color: #fff !important;
+}
+
+/* ============================================
+   V3: 전체보기로 돌아가기 버튼
+   ============================================ */
+
+/* 모드 인디케이터 */
+.mode-indicator {
+  font-size: 11px;
+  color: var(--accent);
+  padding: 2px 8px;
+  background: rgba(59, 130, 246, 0.1);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.back-to-overview-btn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 6px 16px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.back-to-overview-btn:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--accent);
+}
+
+/* ============================================
+   V3: 카드 편집 오버레이
+   ============================================ */
+
+.overview-card-image-wrapper {
+  position: relative;
+}
+
+.overview-edit-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s;
+  cursor: pointer;
+}
+
+.overview-card-image-wrapper:hover .overview-edit-overlay {
+  opacity: 1;
+}
+
+.overview-edit-overlay span {
+  padding: 8px 20px;
+  background: var(--accent);
+  color: white;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ============================================
+   V3: 어노테이션 팝오버
+   ============================================ */
+
+.ann-popover {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  min-width: 200px;
+  max-width: 300px;
+  z-index: 50;
+  display: none;
+  font-size: 12px;
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.overview-card-badges:hover .ann-popover {
+  display: block;
+}
+
+/* ============================================
+   V3: SVG 화살표 오버레이
+   ============================================ */
+
+.flow-svg-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ============================================
+   V3: 노트 textarea 고정 높이
+   ============================================ */
+
+.overview-card-note {
+  min-height: 60px;
+  max-height: 100px;
+  overflow-y: auto;
+}
+
+/* ============================================
+   V3: canvas-wrapper hidden 지원
+   ============================================ */
+
+.canvas-wrapper.hidden {
+  display: none;
+}
+
+/* ============================================
+   V4: iframe 하이브리드 프레임 오버레이
+   ============================================ */
+
+/* 줌 레벨 인디케이터 (Overview) */
+.overview-zoom-indicator {
+  position: absolute;
+  bottom: 36px;
+  right: 12px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 10;
+  pointer-events: none;
+  border: 1px solid var(--border);
+}
+
+/* 하단 힌트바 (Overview) */
+.overview-hint-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 6px 16px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-align: center;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.overview-iframe-wrapper {
+  position: absolute;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  pointer-events: auto;
+  background: white;
+}
+.overview-iframe-wrapper iframe {
+  display: block;
+}
+
+/* ============================================
+   VERSION BAR (버전 관리 셀렉터)
+   ============================================ */
+
+.version-bar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  z-index: 20;
+}
+.version-bar.hidden {
+  display: none;
+}
+.version-btn {
+  padding: 4px 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+.version-btn:hover {
+  background: var(--bg-tertiary);
+}
+.version-btn.active {
+  background: var(--accent);
+  color: white;
 }
