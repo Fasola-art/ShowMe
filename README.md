@@ -322,3 +322,16 @@ MIT
 Built with ❤️ by **Yaron - No Fluff**
 
 [YouTube](https://www.youtube.com/channel/UCuCwMz8aMJBFfhDnYicfdjg/)
+
+
+## Windows (PowerShell)
+
+```powershell
+powershell -File install.ps1 -DryRun   # 미리보기
+powershell -File install.ps1           # 설치 (Bun 필요)
+```
+
+- Bun 설치 필요: https://bun.sh
+- 기존 `settings.json` 에 hooks 가 있으면 자동 수정하지 않고 추가용 스니펫만 안내한다(수동 병합).
+- 개발 실행: `bun run dev` (http://localhost:3000), 빌드: `bun run build`.
+- `server/index.ts` 에 win32 분기가 있어 Windows 에서 그대로 동작한다.
